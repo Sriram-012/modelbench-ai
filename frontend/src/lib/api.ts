@@ -47,6 +47,8 @@ async function request<T>(path: string, init?: RequestInit, accessToken?: string
 export const api = {
   baseUrl: API_BASE,
   getAuthStatus: () => request<AuthStatus>("/api/auth/status"),
+  verifyAccessToken: (accessToken: string) =>
+    request<{ authenticated: boolean }>("/api/auth/verify", { method: "POST" }, accessToken),
   getModels: () => request<ModelInfo[]>("/api/models"),
   getOverview: () => request<OverviewStats>("/api/overview"),
   getProviderHealth: () => request<ProviderHealthResponse>("/api/providers/health"),

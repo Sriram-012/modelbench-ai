@@ -63,6 +63,11 @@ def create_app(settings: Settings | None = None, service: BenchmarkService | Non
             "mode": "protected_live_with_public_demo" if cfg.is_auth_required() else "open_live",
         }
 
+    @app.post("/api/auth/verify")
+    async def auth_verify(request: Request):
+        verify_access_token(request, cfg)
+        return {"authenticated": True}
+
     @app.get("/api/models", response_model=list[ModelInfoSchema])
     async def get_models():
         return [

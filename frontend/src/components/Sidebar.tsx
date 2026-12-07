@@ -19,7 +19,8 @@ interface SidebarProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   liveProtected: boolean;
-  hasToken: boolean;
+  isAuthenticated: boolean;
+  onOpenAuthModal: () => void;
   dailyUsed?: number;
   dailyLimit?: number;
 }
@@ -35,7 +36,8 @@ export function Sidebar({
   activeTab,
   onSelectTab,
   liveProtected,
-  hasToken,
+  isAuthenticated,
+  onOpenAuthModal,
   dailyUsed,
   dailyLimit,
 }: SidebarProps) {
@@ -85,13 +87,25 @@ export function Sidebar({
       </div>
 
       <div className="space-y-3 border-t border-zinc-800/80 p-4 text-xs">
-        <div className="rounded-md border border-zinc-800 bg-[#111114] p-3">
+        <button
+          type="button"
+          onClick={() => {
+            if (liveProtected) {
+              onOpenAuthModal();
+              setMobileOpen(false);
+            }
+          }}
+          disabled={!liveProtected}
+          className={`w-full rounded-md border border-zinc-800 bg-[#111114] p-3 text-left transition-colors ${
+            liveProtected ? "cursor-pointer hover:border-zinc-700 hover:bg-zinc-900" : "cursor-default"
+          }`}
+        >
           <div className="flex items-center justify-between text-zinc-400">
             <span>Execution Access</span>
             {liveProtected ? (
-              hasToken ? (
+              isAuthenticated ? (
                 <span className="inline-flex items-center gap-1 text-emerald-400">
-                  <Unlock className="h-3 w-3" /> Unlocked
+                  <Unlock className="h-3 w-3" /> Live Mode
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-amber-400">
@@ -100,10 +114,15 @@ export function Sidebar({
               )
             ) : (
               <span className="inline-flex items-center gap-1 text-emerald-400">
-                <Unlock className="h-3 w-3" /> Live
+                <Unlock className="h-3 w-3" /> Live Mode
               </span>
             )}
           </div>
+          {liveProtected && (
+            <div className="mt-1 text-[11px] text-zinc-500">
+              {isAuthenticated ? "Click to manage or disconnect" : "Click to enter access token"}
+            </div>
+          )}
           {typeof dailyUsed === "number" && typeof dailyLimit === "number" && (
             <div className="mt-2.5">
               <div className="flex justify-between text-[11px] text-zinc-500">
@@ -122,7 +141,7 @@ export function Sidebar({
               </div>
             </div>
           )}
-        </div>
+        </button>
         <div className="text-[11px] leading-relaxed text-zinc-500">
           Free-tier Cloudflare Workers AI + Gemini multimodal evaluation. Paid providers disabled.
         </div>

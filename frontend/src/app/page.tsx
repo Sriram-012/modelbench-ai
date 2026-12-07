@@ -2,6 +2,7 @@
 
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { AccessTokenModal } from "@/components/AccessTokenModal";
 import { BenchmarkView } from "@/components/BenchmarkView";
 import { HistoryView } from "@/components/HistoryView";
 import { OverviewView } from "@/components/OverviewView";
@@ -17,6 +18,8 @@ import type {
   ProviderHealthResponse,
 } from "@/lib/types";
 
+const SESSION_TOKEN_KEY = "modelbench_access_token";
+
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
   const [models, setModels] = useState<ModelInfo[]>([]);
@@ -29,6 +32,8 @@ export default function HomePage() {
   });
   const [activeRun, setActiveRun] = useState<BenchmarkRun | null>(null);
   const [accessToken, setAccessToken] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [backendError, setBackendError] = useState<string | null>(null);
 
@@ -48,6 +53,23 @@ export default function HomePage() {
       setHistory(hRes);
       setProviderHealth(pRes);
       setAuthStatus(aRes);
+
+      if (aRes.live_generation_protected && typeof window !== "undefined") {
+        const stored = window.sessionStorage.getItem(SESSION_TOKEN_KEY) || "";
+        if (stored.trim()) {
+          try {
+            await api.verifyAccessToken(stored);
+            setAccessToken(stored);
+            setIsAuthenticated(true);
+          } catch {
+            window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+            setAccessToken("");
+            setIsAuthenticated(false);
+          }
+        }
+      } else {
+        setIsAuthenticated(true);
+      }
 
       if (hRes.length > 0 && !activeRun) {
         const latest = await api.getBenchmark(hRes[0].id);
@@ -95,13 +117,30 @@ export default function HomePage() {
     }
   };
 
+  const handleTokenConnected = (token: string) => {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    }
+    setAccessToken(token);
+    setIsAuthenticated(true);
+  };
+
+  const handleTokenDisconnected = () => {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+    setAccessToken("");
+    setIsAuthenticated(false);
+  };
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         liveProtected={authStatus.live_generation_protected}
-        hasToken={Boolean(accessToken.trim())}
+        isAuthenticated={isAuthenticated}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
         dailyUsed={providerHealth?.daily_calls_used}
         dailyLimit={providerHealth?.daily_call_limit}
       />
@@ -141,8 +180,9 @@ export default function HomePage() {
               models={models}
               activeRun={activeRun}
               liveProtected={authStatus.live_generation_protected}
+              isAuthenticated={isAuthenticated}
               accessToken={accessToken}
-              onAccessTokenChange={setAccessToken}
+              onOpenAuthModal={() => setAuthModalOpen(true)}
               onRunCompleted={handleRunCompleted}
             />
           )}
@@ -165,6 +205,14 @@ export default function HomePage() {
           )}
         </div>
       </main>
+
+      <AccessTokenModal
+        open={authModalOpen}
+        isAuthenticated={isAuthenticated}
+        onClose={() => setAuthModalOpen(false)}
+        onConnected={handleTokenConnected}
+        onDisconnected={handleTokenDisconnected}
+      />
     </div>
   );
 }

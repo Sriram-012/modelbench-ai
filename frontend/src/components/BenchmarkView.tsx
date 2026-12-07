@@ -37,8 +37,9 @@ interface BenchmarkViewProps {
   models: ModelInfo[];
   activeRun: BenchmarkRun | null;
   liveProtected: boolean;
+  isAuthenticated: boolean;
   accessToken: string;
-  onAccessTokenChange: (token: string) => void;
+  onOpenAuthModal: () => void;
   onRunCompleted: (run: BenchmarkRun) => void;
 }
 
@@ -79,8 +80,9 @@ export function BenchmarkView({
   models,
   activeRun,
   liveProtected,
+  isAuthenticated,
   accessToken,
-  onAccessTokenChange,
+  onOpenAuthModal,
   onRunCompleted,
 }: BenchmarkViewProps) {
   const [prompt, setPrompt] = useState(PRESET_PROMPTS[0].prompt);
@@ -92,7 +94,6 @@ export function BenchmarkView({
   const [runAiEval, setRunAiEval] = useState(true);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showTokenInput, setShowTokenInput] = useState(false);
 
   // Manual evaluation fallback state per execution ID
   const [manualOpenFor, setManualOpenFor] = useState<string | null>(null);
@@ -196,16 +197,16 @@ export function BenchmarkView({
         {liveProtected && (
           <button
             type="button"
-            onClick={() => setShowTokenInput(!showTokenInput)}
+            onClick={onOpenAuthModal}
             className="inline-flex items-center gap-2 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
           >
-            <KeyRound className="h-3.5 w-3.5 text-amber-400" />
-            {accessToken ? "Access Token Set" : "Unlock Live Execution"}
+            <KeyRound className={`h-3.5 w-3.5 ${isAuthenticated ? "text-emerald-400" : "text-amber-400"}`} />
+            {isAuthenticated ? "Live Mode Connected" : "Unlock Live Execution"}
           </button>
         )}
       </header>
 
-      {liveProtected && !accessToken && (
+      {liveProtected && !isAuthenticated && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-200">
           <div className="flex items-start gap-2.5">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -214,30 +215,13 @@ export function BenchmarkView({
               You can inspect genuine saved benchmark results, switch recommendation priorities, and export CSV reports below. Live generation requires an access token to protect free-tier API quotas.
             </div>
           </div>
-        </div>
-      )}
-
-      {showTokenInput && (
-        <div className="rounded-lg border border-zinc-800 bg-[#111114] p-4">
-          <label className="block text-xs font-medium text-zinc-300">
-            Live Generation Access Token (stored in memory only, never persisted to public bundle)
-          </label>
-          <div className="mt-2 flex gap-2">
-            <input
-              type="password"
-              value={accessToken}
-              onChange={(e) => onAccessTokenChange(e.target.value)}
-              placeholder="Enter X-Access-Token"
-              className="flex-1 rounded-md border border-zinc-700 bg-[#09090b] px-3 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => setShowTokenInput(false)}
-              className="rounded-md bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
-            >
-              Done
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onOpenAuthModal}
+            className="shrink-0 rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-100 hover:bg-amber-500/20"
+          >
+            Enter Access Token
+          </button>
         </div>
       )}
 
